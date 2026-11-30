@@ -29,6 +29,15 @@
     }
    }
   },
+  "case-board-owners": {
+   "$uid": {
+    ".read": "auth != null && auth.uid === $uid && (auth != null && auth.token.email === 'puff0223@gmail.com' && auth.token.email_verified === true)",
+    ".write": "auth != null && auth.uid === $uid && (auth != null && auth.token.email === 'puff0223@gmail.com' && auth.token.email_verified === true)",
+    "$code": {
+     ".validate": "$code.matches(/^[2-9A-HJ-NP-Z]{6}$/) && newData.hasChildren(['title','last']) && newData.child('title').isString() && newData.child('title').val().length <= 40 && newData.child('last').isNumber()"
+    }
+   }
+  },
   "case-board": {
    "$code": {
     ".read": "$code.matches(/^[2-9A-HJ-NP-Z]{6}$/)",

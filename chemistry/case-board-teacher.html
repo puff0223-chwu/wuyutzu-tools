@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@900&family=Bebas+Neue&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="../account/staff.js?v=20261108b"></script>
 <style>
   :root {
     --wall: #1f2b33; --wall-2: #2a3943; --card: #fbf6ea; --line: #e6dcc6;
@@ -49,6 +50,13 @@
   .linkbox { font-family: monospace; font-size: 0.8em; word-break: break-all; color: #555; margin: 4px 0 10px; }
   .qr { width: 150px; height: 150px; }
   .qr img, .qr canvas { width: 100% !important; height: 100% !important; }
+  /* ☁️ 公告欄清單跟著老師帳號（2026-11-30） */
+  .cloud { margin: 10px 0 4px; padding: 9px 12px; border-radius: 10px; background: #eef4f7; color: var(--ink); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.92em; }
+  .cloud.on { background: #e5f4ea; }
+  .cloud.warn { background: #fdf0e4; }
+  .cloud .grow { flex: 1; }
+  .cloud input { font: inherit; padding: 6px 9px; border-radius: 8px; border: 2px solid var(--line); width: 190px; }
+  .cloud .btn { padding: 6px 12px; }
   .recent { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .recent .rc { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
   .recent .rc button { font: inherit; font-size: 0.85em; border: none; background: #fff; padding: 5px 9px; cursor: pointer; color: var(--ink); }
@@ -141,6 +149,7 @@
       <input type="text" id="in-load" placeholder="例：A7K-3QX" style="width:160px;text-transform:uppercase">
       <button class="btn dark" id="btn-load">打開</button>
     </div>
+    <div class="cloud" id="cloud">☁️ 載入中…</div>
     <div class="recent" id="recent"></div>
     <div class="result hidden" id="result">
       <div class="qr" id="qr-small"></div>
@@ -225,6 +234,7 @@ $('btn-new').onclick = async () => {
   try { await CB.putMeta(code, { title, createdAt: Date.now(), open: true }); }
   catch (e) { console.error(e); return note('⚠️ 開設失敗：請檢查網路，或確認 Firebase 規則已更新'); }
   $('in-title').value = '';
+  userPicked = true;
   useCode(code, title);
 };
 $('btn-load').onclick = async () => {
@@ -233,6 +243,7 @@ $('btn-load').onclick = async () => {
   const meta = await CB.getMeta(code).catch(() => null);
   if (!meta) return note('找不到這個公告欄');
   $('in-load').value = '';
+  userPicked = true;
   useCode(code, meta.title);
 };
 
@@ -262,12 +273,88 @@ document.addEventListener('visibilitychange', () => {
 });
 const link = () => `${STUDENT_PAGE}?code=${CODE}`;
 
-function loadRecent() { try { return JSON.parse(localStorage.getItem('case-board-teacher-recent') || '[]'); } catch (e) { return []; } }
+/* ---------- ☁️ 公告欄清單跟著老師帳號（2026-11-30）----------
+   以前「最近用過」只記在這台裝置的瀏覽器：平板開過的公告欄，電腦打開就看不到（學生的資料其實都在雲端）
+   現在：登入老師帳號（和事務所其他老師頁同一個）→ 清單存在雲端 case-board-owners/<帳號>，電腦、平板、手機都一樣
+   沒登入也能照常上課，清單先記在這台；登入時這台記得的會自動放上雲端 */
+const Cloud = { FB: null, uid: null, email: '', list: null, state: 'loading', first: true };
+const cloudPath = (code) => 'case-board-owners/' + Cloud.uid + (code ? '/' + code : '');
+function localRecent() { try { return JSON.parse(localStorage.getItem('case-board-teacher-recent') || '[]'); } catch (e) { return []; } }
 function saveRecent(l) { try { localStorage.setItem('case-board-teacher-recent', JSON.stringify(l)); } catch (e) {} }
+// 有登入：用雲端的清單（最近打開的在前面）；沒登入：用這台的
+function loadRecent() {
+  if (Cloud.list) return Object.entries(Cloud.list).map(([code, x]) => ({ code, title: x.title || '', t: x.last || 0 })).sort((a, b) => b.t - a.t);
+  return localRecent();
+}
 function rememberCode(code, title) {
-  saveRecent([{ code, title: title || '', t: Date.now() }, ...loadRecent().filter(x => x.code !== code)].slice(0, 20));
+  saveRecent([{ code, title: title || '', t: Date.now() }, ...localRecent().filter(x => x.code !== code)].slice(0, 20));
+  if (Cloud.uid) Cloud.FB.set(cloudPath(code), { title: String(title || '').slice(0, 40), last: Date.now() }).catch(e => console.warn('雲端清單沒存到', e));
   renderRecent();
 }
+function forgetCode(code) {
+  saveRecent(localRecent().filter(r => r.code !== code));
+  if (Cloud.uid) Cloud.FB.remove(cloudPath(code)).catch(() => {});
+  renderRecent();
+}
+function renderCloud() {
+  const el = $('cloud'); if (!el) return;
+  const st = Cloud.state;
+  el.className = 'cloud' + (st === 'in' ? ' on' : (st === 'noperm' || st === 'fail') ? ' warn' : '');
+  if (st === 'loading') { el.innerHTML = '☁️ 連線中…'; return; }
+  if (st === 'fail') { el.innerHTML = '☁️ 雲端登入載入失敗：清單先記在這台裝置（學生資料不受影響），網路恢復後重新整理'; return; }
+  if (st === 'in') {
+    el.innerHTML = `<span>☁️ 已同步：電腦、平板、手機看到的公告欄清單都一樣</span><span class="grow"></span><span class="hint">${esc(Cloud.email)}</span><button class="btn ghost" id="cl-out">登出</button>`;
+    $('cl-out').onclick = () => { if (confirm('登出後這台裝置只看得到這台記得的清單（學生資料不受影響）。確定登出？')) Cloud.FB.logout(); };
+    return;
+  }
+  if (st === 'noperm') {
+    el.innerHTML = `<span>⚠️ ${esc(Cloud.email)} 沒有同步權限（只開放巫魚子老師的帳號），清單先記在這台裝置</span><span class="grow"></span><button class="btn ghost" id="cl-out">換帳號</button>`;
+    $('cl-out').onclick = () => Cloud.FB.logout();
+    return;
+  }
+  el.innerHTML = `<span>☁️ 登入老師帳號，公告欄清單在電腦、平板、手機都看得到</span><span class="grow"></span>
+    <button class="btn dark" id="cl-g">🔑 用 Google 登入</button><button class="btn ghost" id="cl-e">Email 登入</button>
+    <span id="cl-form" class="hidden" style="display:none;gap:6px;flex-wrap:wrap;align-items:center"><input type="email" id="cl-em" placeholder="Email" autocomplete="username"><input type="password" id="cl-pw" placeholder="密碼" autocomplete="current-password"><button class="btn" id="cl-go">登入</button></span>
+    <span class="hint" id="cl-msg"></span>`;
+  const msg = (t) => { $('cl-msg').textContent = t; };
+  $('cl-g').onclick = async () => { try { await Cloud.FB.google(); } catch (e) { msg(Cloud.err(e)); } };
+  $('cl-e').onclick = () => { const f = $('cl-form'); f.style.display = 'inline-flex'; f.classList.remove('hidden'); $('cl-em').focus(); };
+  const go = async () => { try { await Cloud.FB.login($('cl-em').value.trim(), $('cl-pw').value); } catch (e) { msg(Cloud.err(e)); } };
+  $('cl-go').onclick = go; $('cl-pw').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+}
+async function cloudInit() {
+  try {
+    const M = await import('../account/fb.js?v=20261020a');
+    Cloud.FB = await M.openFirebase('cb'); Cloud.FB.idle(60000); Cloud.err = M.authErr;
+  } catch (e) { console.warn(e); Cloud.state = 'fail'; renderCloud(); return; }
+  let stop = null;
+  Cloud.FB.onUser(async (u) => {
+    if (stop) { stop(); stop = null; }
+    Cloud.uid = null; Cloud.list = null;
+    if (!u) { Cloud.state = 'out'; renderCloud(); renderRecent(); return; }
+    Cloud.email = u.email || '';
+    if (!(window.WuStaff && WuStaff.isAdmin(u))) { Cloud.state = 'noperm'; renderCloud(); renderRecent(); return; }
+    Cloud.uid = u.uid; Cloud.state = 'in'; renderCloud();
+    try {
+      // 這台裝置記得的公告欄：雲端還沒有的就放上去（平板上的舊清單第一次登入就會出現在電腦上）
+      const remote = (await Cloud.FB.get(cloudPath())) || {};
+      const up = {};
+      for (const x of localRecent()) if (CB.validCode(x.code) && !remote[x.code]) up[x.code] = { title: String(x.title || '').slice(0, 40), last: x.t || Date.now() };
+      if (Object.keys(up).length) await Cloud.FB.update(cloudPath(), up);
+    } catch (e) { console.warn('雲端清單合併失敗', e); }
+    stop = Cloud.FB.listen(cloudPath(), (v) => {
+      Cloud.list = v || {};
+      renderRecent();
+      // 剛打開頁面：自動打開「任何一台裝置最近打開的」公告欄
+      if (Cloud.first) {
+        Cloud.first = false;
+        const top = loadRecent()[0];
+        if (top && top.code !== CODE && !userPicked) useCode(top.code, top.title);
+      }
+    }, (e) => { console.warn(e); Cloud.state = 'fail'; renderCloud(); });
+  });
+}
+let userPicked = false; // 老師自己按了打開／開設，就不要自動換
 // 只從清單移除；Firebase 裡的資料仍保留（要刪請到 Firebase 後台刪 case-board/<代碼>）
 function renderRecent() {
   const list = loadRecent();
@@ -275,10 +362,10 @@ function renderRecent() {
     const d = new Date(x.t);
     return `<span class="rc"><button class="use" data-c="${x.code}" title="${esc(x.title)}">${CB.prettyCode(x.code)}・${esc(x.title).slice(0, 14)}・${d.getMonth() + 1}/${d.getDate()}</button><button class="del" data-c="${x.code}" title="從清單移除">✕</button></span>`;
   }).join('') + '<button class="clear" id="btn-clear">🗑️ 全部清除</button>' : '';
-  $('recent').querySelectorAll('.use').forEach(b => b.onclick = () => { const x = loadRecent().find(r => r.code === b.dataset.c); useCode(b.dataset.c, x && x.title); });
-  $('recent').querySelectorAll('.del').forEach(b => b.onclick = () => { saveRecent(loadRecent().filter(r => r.code !== b.dataset.c)); renderRecent(); });
+  $('recent').querySelectorAll('.use').forEach(b => b.onclick = () => { userPicked = true; const x = loadRecent().find(r => r.code === b.dataset.c); useCode(b.dataset.c, x && x.title); });
+  $('recent').querySelectorAll('.del').forEach(b => b.onclick = () => forgetCode(b.dataset.c));
   const c = $('btn-clear');
-  if (c) c.onclick = () => { if (confirm('確定清除全部「最近用過」嗎？（學生資料不會被刪）')) { saveRecent([]); renderRecent(); } };
+  if (c) c.onclick = () => { if (confirm('確定清除全部「最近用過」嗎？（只是從清單拿掉，學生資料不會被刪；有登入的話每台裝置的清單都會清掉）')) { saveRecent([]); if (Cloud.uid) Cloud.FB.remove(cloudPath()).catch(() => {}); renderRecent(); } };
 }
 
 $('btn-copy').onclick = async () => {
@@ -504,6 +591,8 @@ $('btn-xlsx').onclick = () => {
 
 /* ---------- 啟動 ---------- */
 renderRecent();
+renderCloud();
+cloudInit();
 try {
   const c = localStorage.getItem('case-board-teacher-current');
   if (c) { const x = loadRecent().find(r => r.code === c); useCode(c, x && x.title); }
