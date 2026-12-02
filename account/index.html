@@ -484,15 +484,21 @@ function openAdd() {
     } catch (e) { toast(authErr(e), true); }
   };
 }
-// 匯出名單（CSV，Excel 可以直接開；開頭加 BOM 中文才不會亂碼）
-function exportCSV() {
-  const cell = (v) => { v = String(v == null ? '' : v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+// 📥 下載一律存成 Excel（老師 12-02：不要 .csv）；SheetJS 用到才載入
+function loadXlsx() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = () => ok(window.XLSX); s.onerror = () => no(new Error('Excel 工具載入失敗，請檢查網路後再試一次')); document.head.appendChild(s); });
+}
+async function saveXlsx(filename, sheetName, rows, widths) {
+  const X = await loadXlsx(); const wb = X.utils.book_new(); const ws = X.utils.aoa_to_sheet(rows);
+  ws['!cols'] = rows[0].map((_, i) => ({ wch: (widths && widths[i]) || 14 })); X.utils.book_append_sheet(wb, ws, sheetName); X.writeFile(wb, filename);
+}
+// 匯出名單（Excel）
+async function exportCSV() {
   const appNames = (o) => Object.keys(o || {}).filter((k) => W.APPS[k]).map((k) => W.APPS[k].name.replace(/^\S+\s/, '')).join('、');
   const head = ['姓名', '學校', 'Email', '狀態', '可用系統', '想用的系統', '申請／建立日期', '最後處理日期', '信箱驗證', '申請用途', '給對方的說明', '管理員備註', 'UID'];
-  const lines = memberRows().map((x) => [x.name, x.school, x.email, x.kind === 'pre' ? '預先開通' : (W.STATUS[x.status] || x.status).replace(/^\S+\s/, ''), appNames(x.apps), appNames(x.want), fmtD(x.at), fmtD(x.decidedAt), x.kind === 'pre' ? '' : x.ver ? '已驗證' : '未驗證', x.purpose, x.note, x.memo, x.uid || ''].map(cell).join(','));
-  const blob = new Blob(['﻿' + [head.join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `會員名單_${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  const lines = memberRows().map((x) => [x.name, x.school, x.email, x.kind === 'pre' ? '預先開通' : (W.STATUS[x.status] || x.status).replace(/^\S+\s/, ''), appNames(x.apps), appNames(x.want), fmtD(x.at), fmtD(x.decidedAt), x.kind === 'pre' ? '' : x.ver ? '已驗證' : '未驗證', x.purpose, x.note, x.memo, x.uid || ''].map((v) => (v == null ? '' : String(v))));
+  try { await saveXlsx(`會員名單_${new Date().toISOString().slice(0, 10)}.xlsx`, '會員名單', [head, ...lines], [10, 14, 26, 10, 22, 22, 12, 12, 8, 24, 24, 20, 30]); } catch (e) { toast(e.message, true); }
 }
 
 // （2026-10-18 移除「🚚 舊帳號搬家」：三個舊專用帳號已搬完並從 Firebase 刪除；搬家程式可從 git 歷史找回，commit 47ec31c 之前）

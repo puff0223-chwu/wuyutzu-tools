@@ -621,6 +621,15 @@ function KidsManager({ kids, users, notify }) {
   </div>`;
 }
 
+// 📥 下載一律存成 Excel（老師 12-02：不要 .csv）；SheetJS 用到才載入
+function loadXlsx() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = () => ok(window.XLSX); s.onerror = () => no(new Error('Excel 工具載入失敗，請檢查網路後再試一次')); document.head.appendChild(s); });
+}
+async function saveXlsx(filename, sheetName, rows, widths) {
+  const X = await loadXlsx(); const wb = X.utils.book_new(); const ws = X.utils.aoa_to_sheet(rows);
+  ws['!cols'] = rows[0].map((_, i) => ({ wch: (widths && widths[i]) || 14 })); X.utils.book_append_sheet(wb, ws, sheetName); X.writeFile(wb, filename);
+}
 function Account({ user, kids, entries, notify, onPw }) {
   const exportCSV = () => {
     const nameOf = (id) => (kids.find((k) => k.id === id) || {}).name || id;
@@ -629,16 +638,12 @@ function Account({ user, kids, entries, notify, onPw }) {
     entries.slice().sort((a, b) => a.createdAt - b.createdAt).forEach((e) => rows.push([
       new Date(e.createdAt).toLocaleString("zh-TW", { hour12: false }), nameOf(e.kidId), kindTxt[e.kind] || e.kind,
       e.refName, e.kind === "redeem" ? -e.amount : e.amount, (STATUS[e.status] || [e.status])[0]]));
-    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
-    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
-    const a = document.createElement("a");
-    a.href = url; a.download = `集點紀錄_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
-    URL.revokeObjectURL(url);
+    saveXlsx(`集點紀錄_${new Date().toISOString().slice(0, 10)}.xlsx`, "集點紀錄", rows, [20, 10, 10, 20, 8, 10]).catch((err) => notify(err.message));
   };
   return html`<div class="stack">
     <div class="card stack"><div class="sec">備份紀錄</div>
-      <div class="muted">把所有點數紀錄匯出成 CSV，可用 Excel 或 Google 試算表開啟留底。</div>
-      <button class="b-primary" onClick=${exportCSV}>⬇ 匯出 CSV</button></div>
+      <div class="muted">把所有點數紀錄匯出成 Excel 檔留底（Google 試算表也能開）。</div>
+      <button class="b-primary" onClick=${exportCSV}>⬇ 匯出 Excel</button></div>
     <div class="card stack"><div class="sec">我的帳號</div>
       <div class="muted">${user.email}</div>
       <button class="b-ghost" onClick=${onPw}>修改密碼</button></div>
