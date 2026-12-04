@@ -364,7 +364,7 @@
     return '<img src="' + esc(thumb(src)) + '" alt="' + esc(alt) + '" loading="lazy" onerror="if(!this.dataset.r){this.dataset.r=1;this.src=this.closest(\'[data-zoom]\').getAttribute(\'data-zoom\')}">';
   }
   // 🏘️ 套組的封面圖與每個系統的建築插畫（2026-11-18，和課堂小鎮大廳同一套圖；圖放 showcase/img/）
-  var COVER = { town: ['img/town-banner.webp', 'WYTClass 課堂小鎮街景：四棟建築一個大廳'] };
+  var COVER = { town: ['img/town-banner.webp', 'WYTClass 課堂小鎮街景：五棟建築一個大廳'] };
   var ART = { grade: 'img/bld-grade.webp', cc: 'img/bld-cc.webp', valor: 'img/bld-game.webp', exam: 'img/bld-exam.webp' };
   var PRE = '';   // 分享頁在 share/ 底下，圖片路徑要多一層 ../（pageHTML 會設定）
   function shotsHTML(t) {
