@@ -2,7 +2,7 @@
    - 老師在會員中心（account/）自己申請帳號 → 管理員核准，並勾選可以用哪些系統
    - 資料：staff/<uid> = { email, name, school, purpose, want{app:true}, at, status: pending|approved|rejected|disabled, apps{app:true}, note }
    - 管理員＝主帳號 puff0223@gmail.com（信箱要已驗證；用 Google 登入一定是已驗證），所有系統都能用
-   - grade／cc／game＝WYTClass 課堂小鎮（另一個網站）的職員證；舊老師只有 grade 沒有 cc 這一格時，視為兩張都有（以前共用一張）
+   - grade／cc／game／role＝WYTClass 課堂小鎮（另一個網站）的職員證；舊老師只有 grade 沒有 cc 這一格時，視為兩張都有（以前共用一張）
    - 舊的系統專用帳號（+gps、+seat、+excel）2026-10-18 已搬家完成並從 Firebase 刪除，規則與這裡都不再特別處理
    ⚠ 這裡的檢查只負責「畫面」；真正擋資料的是 Firebase 安全規則（規則裡有同樣的條件） */
 (function (root) {
@@ -17,14 +17,15 @@
     // 外部系統（Vercel＋Supabase，WYTClass 課堂小鎮）：網址是完整網址；登入時由它的伺服器來這裡查職員證
     grade: { name: '🗂️ 成績調閱室', desc: '平時成績管理與學生查詢：像 Excel 的成績表、公式、學生登入只看自己的成績', url: 'https://grade-query-system-coral.vercel.app/grade' },
     cc: { name: '🕵️ 謎案課堂', desc: '分組報告互評、繳交型任務、偵查日誌、情報板（成績自動送進成績調閱室）', url: 'https://grade-query-system-coral.vercel.app/caseclass' },
-    game: { name: '⚔️ 英勇學院', desc: '遊戲化班級經營：角色、經驗、血量魔力、隊友互助（試營運）', url: 'https://grade-query-system-coral.vercel.app/valor' }
+    game: { name: '⚔️ 英勇學院', desc: '遊戲化班級經營：角色、經驗、血量魔力、隊友互助（試營運）', url: 'https://grade-query-system-coral.vercel.app/valor' },
+    role: { name: '🎭 角色會客室', desc: 'AI 扮演故事裡的角色，學生個人或小組來訪談、蒐集線索；連續對話紀錄、評估員（需要老師自己的 AI 金鑰）', url: 'https://grade-query-system-coral.vercel.app/roleclass' }
   };
   // 系統網址：完整網址（外部系統）直接用；站內網址前面加 base（例如 '../'）
   function href(url, base) { return /^https?:\/\//.test(url) ? url : (base || '') + url; }
   var STATUS = { pending: '⏳ 等待核准', approved: '✅ 已核准', rejected: '❌ 未通過', disabled: '⏸ 已停用' };
   function lower(s) { return String(s || '').trim().toLowerCase(); }
   // 套組（2026-11-08）：申請時可以「整套申請」，也可以只勾需要的
-  var SUITES = { town: { name: '🏘️ WYTClass 課堂小鎮', desc: '四個系統一個大廳，申請過的系統之間會自動連動', apps: ['grade', 'cc', 'game', 'exam'] } };
+  var SUITES = { town: { name: '🏘️ WYTClass 課堂小鎮', desc: '五個系統一個大廳，申請過的系統之間會自動連動', apps: ['grade', 'cc', 'game', 'exam', 'role'] } };
   function isAdmin(user) { return !!user && lower(user.email) === ADMIN && user.emailVerified === true; }
   // 舊的系統專用帳號已經全部移除（保留函式名稱，舊程式呼叫不會壞）
   function isOwner() { return false; }

@@ -26,6 +26,7 @@ const METRICS = {
   grade: [['courses', '課程'], ['students', '學生']],
   cc: [['cases', '課堂'], ['groups', '小隊']],
   game: [['classes', '班級'], ['players', '勇者']],
+  role: [['stories', '故事'], ['roles', '角色']],
 };
 const DRAWER_NAME = {
   exam: '📝 線上檢定所', 'bond-society': '🕯️ 隱秘的鍵結社', 'sci-history': '📖 時光手稿', 'secret-source': '📜 出處失傳的秘文', showcase: '🏛️ 教師展覽館',
