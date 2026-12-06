@@ -133,14 +133,7 @@ wuyutzu-tools/
 │   ├── system.html               # 舊版選人＋詛咒（首頁已不連結，保留備查）
 │   └── poke-game.html            # 戳戳樂
 │
-├── game-design/                  # 🎮 遊戲設計思考（首頁抽屜「遊戲研究室」；巴圖測驗仍在 classroom/bartle.html）
-│   └── exam/                     # 📝 線上檢定所：線上測驗系統（2026-10-23 三個階段全部完成）
-│       ├── index.html            #   老師後台（會員中心登入 app=exam：📝 測驗、📚 題庫；不連回事務所首頁）
-│       ├── teacher.js            #   老師後台程式：Quill 題目編輯器、Word／Excel／JSON 匯入、建立測驗、自動閱卷官、成績、名單、公布
-│       ├── take.html             #   學生作答頁（take.html?code=測驗代碼，手機／平板用，不連回首頁；REST，不載 SDK）
-│       ├── core.js               #   共用核心：計分、採計方式、依學號打亂、Word 考卷解析、Excel 範本解析、圖片壓縮、REST、統計分析
-│       ├── export.js             #   匯出與列印：題庫 → Word／Excel、測驗 → A4 紙本列印頁（另存 PDF）
-│       └── exam.css              #   兩頁共用樣式（含 Quill 格式 class）
+│   （game-design/exam 舊版線上檢定所 2026-12-06 刪除；新版在課堂小鎮 grade-query-system /exam）
 │
 ├── inquiry/                      # 🔬 探究與實作課程
 │   ├── excel-rescue-core.js      # 📊 消失的實驗數據：共用核心（學號→專屬數據、標準答案、對答案、結案代碼）
@@ -309,7 +302,7 @@ wuyutzu-tools/
 - **`orienteering/` 抽屜（遺落的地點，2026-10-12）**：老師用專用帳號 `puff0223+gps@gmail.com` 登入；照片代號 `r:<id>` 是網站 `p/` 資料夾裡的內建照片、`f:<id>` 是老師後來上傳存在 Firebase 的照片
 - **`showcase/` 抽屜（🏛️ 教師展覽館，2026-10-28；v2 2026-11-08）**：`pub`＝整個展覽館（大家都能讀，只有管理員能寫，一定要有 `rev` 數字）：`v`（資料版本，2）、`drawers/<id>`（分類：name、tag、desc、color、soft、order）、`list/<id>`（卡片：on＝展覽館看得見、drawer、shelf 小分類、order、icon、name、brief、mode＝show 只展示／apply 開放申請／open 免申請直接用、app 會員中心代號、url、from 對應的首頁 TOOLS id、**sync** 名稱圖示跟首頁同步、**mref** `{首頁工具id: 上次確認過的首頁快照}`（icon、name、brief、href、sub、title、features、note、btn、teacher）、**parts** 套組裡的卡片 id（有＝套組卡）、**solo** 套組成員也單獨展出）、`items/<id>`（說明：sub、intro、facts、notice、tools、flow、feats、student、teacher、prep、faq、links、shots）、`skip/<首頁工具id>`（決定不放展覽館）、`rev`（最後修改時間，GitHub 用來判斷要不要重做分享頁）。`img/<14 碼亂數>`＝老師上傳的截圖 `{data, t}`（dataURL，原圖 < 45 萬字元、縮圖 < 15 萬字元；只能讀單張，不能整包列出）。截圖寫法 `[來源, 圖說, 寬, 高]`，來源 `img/x.webp`（網站檔）或 `f:<id>`（Firebase），寬 < 600＝手機畫面。空陣列（例如 `from: []`）Firebase 不會存，讀的時候一律用 `SC.arr()` 補回
 - **`stats/`、`staffseen/` 抽屜（📊 會員使用統計，2026-11-08）**：`stats/summary`＝盤點表（quota：firebase／supabase 的 used、limit；teachers：`<Email 寫法>` → name、apps、use `{系統: {數量}}`）、`stats/history/d<日期>`＝每天一筆總量；課堂小鎮伺服器用服務帳戶寫，只有管理員讀。`staffseen/<Email 寫法>/<系統>`＝'YYYY-MM-DD'，老師自己寫、管理員讀。畫面在 `account/stats.js`
-- **`exam/` 抽屜（線上檢定所，2026-10-23）**：會員中心登入（app `exam`）。題庫 `bk/<uid>/<題庫>`、圖片 `img/<亂數>`（dataURL，知道代號才讀得到）、測驗 `m/<代碼>`（meta、paper 題目快照、key 正解、roster 名單、s 學生作答、mg 簡答給分、g 成績）、老師清單 `owners/<uid>`。**正確答案只在 `key`，只有出題老師讀得到**（公布正解後學生才讀得到）。詳見第 6 節
+- **`exam/` 抽屜（舊版線上檢定所，2026-10-23；2026-12-06 停用：規則已拿掉，誰都讀寫不到，資料可以從 Firebase 刪掉）**：會員中心登入（app `exam`）。題庫 `bk/<uid>/<題庫>`、圖片 `img/<亂數>`（dataURL，知道代號才讀得到）、測驗 `m/<代碼>`（meta、paper 題目快照、key 正解、roster 名單、s 學生作答、mg 簡答給分、g 成績）、老師清單 `owners/<uid>`。**正確答案只在 `key`，只有出題老師讀得到**（公布正解後學生才讀得到）。詳見第 6 節
 - 與「科學任務偵探所」的 Supabase 完全分開：**Supabase 給大系統、Firebase 給輕量小工具**。
 
 ---

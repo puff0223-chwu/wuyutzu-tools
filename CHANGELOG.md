@@ -7,6 +7,12 @@
 ---
 
 
+## 2026-12-06 📝 線上檢定所 v2 上線、舊版刪除
+- 老師說「上線」：index-preview.html 的線上檢定所卡片換到 index.html（連課堂小鎮 /exam），拿掉「舊版這學期結束前可以查」的備註
+- 老師說舊版只是測試、沒有成績要留 → 刪除 `game-design/exam/`（整個 game-design 資料夾只有它）；Firebase 規則拿掉 `exam` 資料夾（rules.src.json → build → test 234 項通過），舊資料誰都讀寫不到；會員中心的 `exam` 職員證保留（新版用同一張證）
+- ⚠️ 老師要做：把新的 firebase-rules.json 貼到 Firebase；Firebase 資料庫裡的 `exam` 節點可以整個刪掉
+- 展覽館的線上檢定所說明頁還是舊版內容（存在 Firebase showcase/pub，由管理頁編輯），之後再換成新版
+
 ## 2026-12-06 手冊：選項設定版面、分類記號用字
 - handbook/style.md 2-9 加一列：線上檢定所 ⑥ 成績公布、題型記號、成績公布與匯出頁
 - HANDBOOK.md 2-5 多一條：單選設定一列一個選項＋一句話總結；分類記號用一個字＋底色；分頁照做事順序
