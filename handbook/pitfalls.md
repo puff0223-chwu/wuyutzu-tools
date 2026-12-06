@@ -220,3 +220,6 @@
 - 內容在 Firebase `showcase/pub`（只有管理員能寫），不在 repo。老師說「直接處理」時：內建瀏覽器打開 `showcase/admin.html`（老師已登入）→ 在頁面裡 `import('../account/fb.js')` 開 `showcase` 連線 → 先讀 items/<代號>、list/<代號> 備份 → `FB.update('showcase/pub', { rev, v: SC.SCHEMA, 'items/<代號>/<欄位>': … })` → 讀回確認 rev。首頁卡片改過要一起寫 `list/<代號>/mref: SC.snapMref([...])`，不然管理頁會一直提醒
 - 截圖放 repo 的 `showcase/img/`（＋`img/t/` 縮圖：寬圖 600×378、手機 240×519），**先推上 GitHub、Pages 部署好（fetch 200）再寫 Firebase**，不然分享頁會抓到 404
 - 分享頁不想等 30 分鐘：`gh api -X POST repos/<owner>/wuyutzu-tools/actions/workflows/showcase-share.yml/dispatches -f ref=main`
+
+### 同步本機：中文檔名（2026-12-06）
+- `git diff --name-only` 遇到中文檔名會輸出跳脫字串（"\350…"），拿去壓縮就漏檔；一律 `git -c core.quotepath=false diff --name-only …`
