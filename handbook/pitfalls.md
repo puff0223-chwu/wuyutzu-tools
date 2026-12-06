@@ -215,3 +215,8 @@
 ## 設定放錯層級：改一個，全部跟著變（2026-12-03，角色會客室）
 - 小組房分組原本存在「故事」那一層，老師在某個角色的面板改班級，其他角色也一起變了。
 - 面板開在哪一個東西上，設定就存在那一個東西上；真的要共用的（例：自己分的小隊名單）才放上一層，而且畫面要寫明「整個故事共用一份」。
+
+### 展覽館內容要改（2026-12-06）
+- 內容在 Firebase `showcase/pub`（只有管理員能寫），不在 repo。老師說「直接處理」時：內建瀏覽器打開 `showcase/admin.html`（老師已登入）→ 在頁面裡 `import('../account/fb.js')` 開 `showcase` 連線 → 先讀 items/<代號>、list/<代號> 備份 → `FB.update('showcase/pub', { rev, v: SC.SCHEMA, 'items/<代號>/<欄位>': … })` → 讀回確認 rev。首頁卡片改過要一起寫 `list/<代號>/mref: SC.snapMref([...])`，不然管理頁會一直提醒
+- 截圖放 repo 的 `showcase/img/`（＋`img/t/` 縮圖：寬圖 600×378、手機 240×519），**先推上 GitHub、Pages 部署好（fetch 200）再寫 Firebase**，不然分享頁會抓到 404
+- 分享頁不想等 30 分鐘：`gh api -X POST repos/<owner>/wuyutzu-tools/actions/workflows/showcase-share.yml/dispatches -f ref=main`
