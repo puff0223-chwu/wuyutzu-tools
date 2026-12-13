@@ -659,6 +659,7 @@ TABV.round = () => {
     </div>
     <div>
       ${!drawn && (isGame() || Store.mode === 'cloud') ? bidCardHTML(rd) : ''}
+      ${drawn ? bidLogCardHTML(rd) : ''}
       <div class="card">
         <h3 style="margin-top:0">🎬 投影抽籤</h3>
         <div class="stat-row">
@@ -1188,10 +1189,11 @@ function bidCardRaw(rd) {
   if (!b.lockedAt) return `<div class="card">${head}
     <p class="small">共 ${b.raw.length} 人投標，${Object.keys(res.wins).length} 個座位有得標者${pend ? `，<b style="color:var(--red)">${pend} 項待老師決定</b>` : ''}。</p>
     <button class="btn primary wide" data-act="bidResult">⚖️ 查看開標結果</button>
+    <button class="btn sm wide" data-act="bidTable" style="margin-top:8px">📋 投標總表</button>
     <button class="btn sm ghost wide" data-act="bidCancel" style="margin-top:10px;font-size:.9em">🗑️ 取消這次暗標</button></div>`;
   return `<div class="card">${head}
     <p class="small">✅ 已鎖定 ${Object.values(rd.lockInfo).filter((x) => x.kind === 'bid').length} 個得標座位。投影舞台可按「📢 開標公告」。</p>
-    <div class="row" style="margin-top:8px">${isGame() ? '<button class="btn sm" data-act="bidRefund">💰 資源回收清單</button>' : ''}<button class="btn sm ghost" data-act="bidResult">⚖️ 開標結果</button></div>
+    <div class="row" style="margin-top:8px">${isGame() ? '<button class="btn sm" data-act="bidRefund">💰 資源回收清單</button>' : ''}<button class="btn sm" data-act="bidTable">📋 投標總表</button><button class="btn sm ghost" data-act="bidResult">⚖️ 開標結果</button></div>
     <button class="btn sm ghost wide" data-act="bidCancel" style="margin-top:10px;font-size:.9em">🗑️ 取消這次暗標</button></div>`;
 }
 const pad = (n) => String(n).padStart(2, '0');
@@ -1315,6 +1317,68 @@ act.bidResult = () => {
         });
         rd.bid.lockedAt = Date.now(); touch(true); close();
         btoast(`🔒 已鎖定 ${Object.keys(r2.wins).length - skipped.length} 個得標座位${skipped.length ? `（${skipped.join('、')} 已有預留座位，略過）` : ''}`);
+      };
+    };
+    draw();
+  } });
+};
+/* 📋 投標總表（2026-12-14 巫老師）：以「人」為主，每個階段都看得到；定案後只能看。落標內容只給老師看，投影舞台不顯示 */
+function bidLogCardHTML(rd) {
+  const b = rd.bid; if (!b || !b.code || !b.raw || !b.raw.length) return '';
+  const t = bidTableRows(rd), n = (k) => t.filter((x) => x.kind === k).length;
+  return tr(`<div class="card"><h3 style="margin-top:0">📜 暗標紀錄</h3>
+    <p class="small">共 ${b.raw.length} 人投標：🏆 得標 ${n('win')}、✖ 落標 ${n('lose') + n('dq') + n('bad')}、未投標 ${n('none')}</p>
+    <div class="row" style="margin-top:8px"><button class="btn sm primary" data-act="bidTable">📋 投標總表</button>${isGame() ? '<button class="btn sm" data-act="bidRefund">💰 資源回收清單</button>' : ''}</div></div>`);
+}
+function bidTableRows(rd) {
+  const c = C(), R = bidRulesNow(), b = rd.bid || {}, raw = toArr(b.raw);
+  const res = Bid.result(rd);
+  const winOf = {};
+  if (b.lockedAt) Object.entries(rd.lockInfo).forEach(([k, x]) => { if (x.kind === 'bid') winOf[k] = Number(rd.locked[k]); });
+  else Object.entries(res.wins).forEach(([k, w]) => { winOf[k] = Number(w.stu); });
+  const byStu = {}; raw.forEach((x) => { byStu[Number(x.stu)] = x; });
+  const seatNow = (s) => { const m = rd.assign || rd.locked; const k = Object.keys(m).find((k2) => Number(m[k2]) === s); return k ? { k, lot: !!rd.assign && !(k in rd.locked) } : null; };
+  return c.roster.slice().sort((a, b2) => a.seat - b2.seat).map((st) => {
+    const s = st.seat, x = byStu[s];
+    let kind = 'none', txt = '未投標';
+    if (x) {
+      const w = winOf[x.seat];
+      if (b.disq && b.disq[s]) { kind = 'dq'; txt = '取消得標'; }
+      else if (!SC.bidValid(x.res, R)) { kind = 'bad'; txt = '出價無效'; }
+      else if (w === s) { kind = 'win'; txt = '🏆 得標'; }
+      else if (res.ties[x.seat] && res.ties[x.seat].some((y) => Number(y.stu) === s)) { kind = 'tie'; txt = '⚔️ 平手待決定'; }
+      else if (w != null) { kind = 'lose'; txt = `✖ 落標（被 ${pad2(w)} 標走）`; }
+      else { kind = 'lose'; txt = '✖ 落標'; }
+    }
+    const now = seatNow(s);
+    return { s, name: st.name, kind, txt, seat: x ? x.seat : null, bidText: x ? (R.wish ? '' : SC.resText(x.res, R)) : '', ts: x ? x.ts : 0,
+      final: now ? seatLabel(now.k) + (now.lot ? '（抽籤）' : '') : (rd.assign ? '—' : '待抽籤') };
+  });
+}
+act.bidTable = () => {
+  const rd = round(); if (!rd || !rd.bid) return;
+  let f = 'all';
+  const KIND = { win: 'bt-win', lose: 'bt-lose', dq: 'bt-lose', bad: 'bt-lose', tie: 'bt-lose', none: 'bt-none' };
+  const match = (x) => f === 'all' || (f === 'lose' ? ['lose', 'dq', 'bad', 'tie'].includes(x.kind) : x.kind === f);
+  modal('<div id="btBox"></div>', { wide: true, mount: (m, close) => {
+    const box = $('#btBox', m);
+    const draw = () => {
+      const rows = bidTableRows(rd), cnt = (k) => rows.filter((x) => (k === 'lose' ? ['lose', 'dq', 'bad', 'tie'].includes(x.kind) : x.kind === k)).length;
+      const show = rows.filter(match);
+      box.innerHTML = tr(`<h3>📋 投標總表（${esc(rd.title)}）</h3>
+        <p class="small muted">每位同學投了哪個座位、出了什麼、結果如何。這張表只有老師看得到，投影舞台的開標公告只公布得標者。${rd.status === 'final' ? '已定案，只能查看。' : ''}</p>
+        <div class="bt-filter">${[['all', '全部', rows.length], ['win', '🏆 得標', cnt('win')], ['lose', '✖ 落標', cnt('lose')], ['none', '未投標', cnt('none')]].map(([k, t, n]) => `<button class="btn sm ${f === k ? 'on' : ''}" data-f="${k}">${t}（${n}）</button>`).join('')}</div>
+        <div style="overflow:auto;max-height:60vh"><table class="list bt-tbl"><thead><tr><th>座號</th><th>姓名</th><th>投的座位</th>${bidRulesNow().wish ? '' : '<th>出價</th>'}<th>結果</th><th>最後座位</th></tr></thead><tbody>
+        ${show.map((x) => `<tr><td>${pad2(x.s)}</td><td>${esc(x.name)}</td><td class="small">${x.seat ? seatLabel(x.seat) : '—'}</td>${bidRulesNow().wish ? '' : `<td class="small res">${esc(x.bidText) || '—'}</td>`}<td class="small ${KIND[x.kind] || ''}">${esc(x.txt)}</td><td class="small">${esc(x.final)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">沒有符合的同學</td></tr>'}
+        </tbody></table></div>
+        <div class="row" style="margin-top:14px"><button class="btn primary" id="btX">⬇️ 下載 Excel</button><span class="spacer"></span><button class="btn ghost" data-close>關閉</button></div>`);
+      $$('[data-f]', box).forEach((b) => b.onclick = () => { f = b.dataset.f; draw(); });
+      $$('[data-close]', box).forEach((b) => b.onclick = close);
+      $('#btX', box).onclick = () => {
+        const wish = bidRulesNow().wish;
+        const aoa = [['座號', '姓名', '投的座位', ...(wish ? [] : ['出價']), '結果', '最後座位'], ...rows.map((x) => [x.s, x.name, x.seat ? seatLabel(x.seat) : '', ...(wish ? [] : [x.bidText]), x.txt, x.final])];
+        const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa.map((r) => r.map((v) => (typeof v === 'string' ? tr(v) : v)))), isGame() ? '投標總表' : '選位總表');
+        XLSX.writeFile(wb, `${C().name}班_${rd.title}_${isGame() ? '投標總表' : '選位總表'}_${today()}.xlsx`);
       };
     };
     draw();

@@ -122,10 +122,16 @@ table.list th{background:#f3eee2;font-weight:700}
 .lock-box summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;flex-wrap:wrap}
 .lock-box summary::-webkit-details-marker{display:none}
 .lock-box[open] summary .muted{display:none}
-.lock-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px;max-height:300px;overflow:auto}
+.lock-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin-top:10px;max-height:300px;overflow:auto}
 .lock-chip{position:relative;border:1.5px solid #d79a1e;background:var(--gold-soft);border-radius:8px;padding:4px 24px 4px 8px;font-size:.86em;line-height:1.3}
 .lock-chip.bid{border-color:var(--purple);background:var(--purple-soft)}
-.lock-chip em{display:block;font-style:normal;font-size:.85em;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lock-chip em{display:block;font-style:normal;font-size:.85em;color:var(--ink2);overflow-wrap:anywhere}
+/* 📋 投標總表（2026-12-14） */
+.bt-filter{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.bt-filter button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bt-tbl td{vertical-align:top}.bt-tbl td.res{min-width:12em}
+.bt-win{color:var(--purple);font-weight:900}.bt-lose{color:var(--red);font-weight:700}.bt-none{color:var(--ink2)}
+.bt-sum{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .lock-chip .x{position:absolute;top:3px;right:4px;border:none;background:none;cursor:pointer;color:var(--ink2);font-size:.9em}
 .lock-chip .x:hover{color:var(--red)}
 .cell.bidzone{outline:3px dashed #d79a1e;outline-offset:-6px;background:#fff8e6}
@@ -236,7 +242,7 @@ table.list th{background:#f3eee2;font-weight:700}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="../../account/staff.js?v=20261206"></script>
-<script src="core.js?v=20261025a"></script>
+<script src="core.js?v=20261214a"></script>
 <script type="module">
 /* Firebase 只用來「老師登入＋存班級資料」。載入失敗（沒網路）時仍可用本機模式 */
 try {
@@ -244,7 +250,7 @@ try {
   window.FB = await M.openFirebase('seating'); window.FB.idle(60000);
   window.FBX = { authErr: M.authErr, googleButtonHTML: M.googleButtonHTML };
 } catch (e) { console.warn('Firebase 載入失敗，只能用本機模式', e); window.FB = null; }
-await import('./app.js?v=20261025a');
+await import('./app.js?v=20261214a');
 </script>
 </body>
 </html>
