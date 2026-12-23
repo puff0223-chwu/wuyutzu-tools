@@ -58,6 +58,7 @@
 - **Firebase 不會存空陣列**（`from: []` 讀回來是沒有這個欄位）→ 讀取一律用 `arr()` 補回，測試也要用 `.get()`。
 
 ### 6-F Supabase
+- **讓學生上傳檔案（2026-12-23 謎案課堂）**：檔案不放資料庫，放 Storage 不公開的桶；學生不直接碰倉庫，伺服器檢查完發 `createSignedUploadUrl`（2 小時）讓手機直接 PUT（避開 Vercel 4.5 MB 上限），看檔案發 `createSignedUrl`（10 分鐘）；存檔時伺服器 `list` 自己的置物櫃，只認真的有的檔。免費方案超額會限制**整個組織**（所有系統一起 402），一定要有水位錶與暫停上傳的門檻。微軟 Office 檢視器（view.officeapps.live.com）要公開網址：給它簽名網址即可，Word／PPT 10 MB、Excel 5 MB 以內。
 - **平台有更新、要不要換設定（2026-12-23 換 Supabase 新鑰匙學到）**：先由 Claude 用「只看不寫」的方式確認現況，再決定要不要請老師動手。網頁用的鑰匙：讀正式網站的 JS 找 `sb_publishable_`（新）或 `eyJ`（舊）；伺服器鑰匙：打 `/api/health`；也可以看 Supabase API Keys 頁有沒有「Create new API keys」按鈕。確認後告訴老師「要做／不用做、大約幾分鐘」。Vercel 的 Secret 變數存了就看不到值，不要叫老師去看。
 
 - **RLS 政策正確 ≠ 能存取**：GRANT（能不能碰）、RLS（能碰哪幾列）、Storage 的 `storage.objects` 政策，三件事缺一個都是 permission denied。
